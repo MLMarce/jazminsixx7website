@@ -98,7 +98,9 @@ supabase secrets list
 
 ## 8. Desplegar las Edge Functions
 
-Desplegá las tres funciones (todas mantienen verificación JWT habilitada en `supabase/config.toml`):
+Las tres funciones (`cloudinary-upload`, `cloudinary-delete` y `cloudinary-delete-batch`) son autocontenidas en su archivo `index.ts` (sin dependencias a `_shared`), por lo que podés desplegarlas tanto por CLI como pegando el contenido de cada `index.ts` directamente desde el **Dashboard de Supabase -> Edge Functions** (manteniendo **Verify JWT with legacy/current secret** activado).
+
+Despliegue por CLI (manteniendo verificación JWT habilitada en `supabase/config.toml`):
 
 ```bash
 supabase functions deploy cloudinary-upload

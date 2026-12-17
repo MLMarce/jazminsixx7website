@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  Eye,
+  EyeOff,
   KeyRound,
   Loader2,
   Lock,
@@ -14,14 +16,75 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/contexts/ToastContext";
 
+interface PasswordFieldProps {
+  id?: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  autoComplete?: string;
+  minLength?: number;
+  withLockIcon?: boolean;
+}
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  minLength,
+  withLockIcon = false,
+}: PasswordFieldProps) {
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="mb-1.5 block text-xs font-medium text-slate-300"
+      >
+        {label}
+      </label>
+      <div className="relative">
+        {withLockIcon && (
+          <Lock className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-500" />
+        )}
+        <input
+          id={id}
+          type={visible ? "text" : "password"}
+          autoComplete={autoComplete}
+          required
+          minLength={minLength}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full rounded-xl border border-white/10 bg-black/50 py-3 pr-11 ${
+            withLockIcon ? "pl-10" : "pl-4"
+          } text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none`}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          className="absolute top-2.5 right-2.5 rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white transition-colors"
+        >
+          {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const toast = useToast();
   const {
     configured,
     loading,
+    profileLoading,
     session,
-    isOwner,
     isRecoveryMode,
     signIn,
     sendPasswordReset,
@@ -36,10 +99,10 @@ export default function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!loading && session && isOwner && !isRecoveryMode) {
+    if (!loading && !profileLoading && session && !isRecoveryMode) {
       router.replace("/admin/");
     }
-  }, [loading, session, isOwner, isRecoveryMode, router]);
+  }, [loading, profileLoading, session, isRecoveryMode, router]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,34 +225,24 @@ export default function AdminLoginPage() {
             </div>
           ) : isRecoveryMode ? (
             <form onSubmit={(e) => void handleUpdatePassword(e)} className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Nueva contraseña
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Mínimo 8 caracteres"
-                  className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                  Confirmar contraseña
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Repetí la contraseña"
-                  className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
-                />
-              </div>
+              <PasswordField
+                id="new-password"
+                label="Nueva contraseña"
+                value={newPassword}
+                onChange={setNewPassword}
+                placeholder="Mínimo 8 caracteres"
+                autoComplete="new-password"
+                minLength={8}
+              />
+              <PasswordField
+                id="confirm-password"
+                label="Confirmar contraseña"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                placeholder="Repetí la contraseña"
+                autoComplete="new-password"
+                minLength={8}
+              />
               <button
                 type="submit"
                 disabled={submitting}
@@ -223,27 +276,15 @@ export default function AdminLoginPage() {
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-xs font-medium text-slate-300"
-                >
-                  Contraseña
-                </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute top-3.5 left-3.5 h-4 w-4 text-slate-500" />
-                  <input
-                    id="login-password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/10 bg-black/50 py-3 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
-                  />
-                </div>
-              </div>
+              <PasswordField
+                id="login-password"
+                label="Contraseña"
+                value={password}
+                onChange={setPassword}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                withLockIcon
+              />
 
               <button
                 type="submit"

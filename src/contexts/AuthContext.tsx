@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
@@ -15,6 +16,7 @@ import type { Profile } from "@/types/database";
 interface AuthContextValue {
   configured: boolean;
   loading: boolean;
+  profileLoading: boolean;
   session: Session | null;
   user: User | null;
   profile: Profile | null;
@@ -32,27 +34,37 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const configured = isSupabaseConfigured();
   const [loading, setLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
-  const loadOwnerProfile = useCallback(async (currentUser: User | null) => {
-    if (!currentUser) {
+  const loadedUserIdRef = useRef<string | null>(null);
+
+  const loadOwnerProfile = useCallback(async (userId: string | null) => {
+    if (!userId) {
+      loadedUserIdRef.current = null;
       setProfile(null);
+      setProfileLoading(false);
       return;
     }
+
+    setProfileLoading(true);
     try {
-      const ownerProfile = await getOwnerProfile();
+      const ownerProfile = await getOwnerProfile(userId);
+      loadedUserIdRef.current = userId;
       setProfile(ownerProfile);
     } catch {
       setProfile(null);
+    } finally {
+      setProfileLoading(false);
     }
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    await loadOwnerProfile(user);
-  }, [loadOwnerProfile, user]);
+    await loadOwnerProfile(user?.id ?? null);
+  }, [loadOwnerProfile, user?.id]);
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -72,7 +84,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!active) return;
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
-        await loadOwnerProfile(initialSession?.user ?? null);
+
+        if (initialSession?.user?.id) {
+          await loadOwnerProfile(initialSession.user.id);
+        } else {
+          setProfile(null);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -80,9 +97,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     void init();
 
+    // IMPORTANTE: Mantener el callback de onAuthStateChange 100% síncrono.
+    // Hacer await a llamadas de Supabase dentro de onAuthStateChange provoca deadlock
+    // con el lock interno de GoTrueClient durante signInWithPassword.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
 
       if (event === "PASSWORD_RECOVERY") {
@@ -90,12 +110,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (event === "SIGNED_OUT") {
         setIsRecoveryMode(false);
+        loadedUserIdRef.current = null;
+        setProfile(null);
+        setProfileLoading(false);
       }
 
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
-      await loadOwnerProfile(nextSession?.user ?? null);
       setLoading(false);
+
+      const nextUserId = nextSession?.user?.id ?? null;
+      if (nextUserId && nextUserId !== loadedUserIdRef.current) {
+        setProfileLoading(true);
+        setTimeout(() => {
+          if (active) {
+            void loadOwnerProfile(nextUserId);
+          }
+        }, 0);
+      }
     });
 
     return () => {
@@ -104,30 +136,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadOwnerProfile]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const supabase = getSupabaseClient();
-    if (!supabase) {
-      throw new Error("Supabase no está configurado.");
-    }
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (error) {
-      throw new Error(error.message);
-    }
-    setSession(data.session);
-    setUser(data.user);
-    await loadOwnerProfile(data.user);
-  }, [loadOwnerProfile]);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) {
+        throw new Error("Supabase no está configurado.");
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      setSession(data.session);
+      setUser(data.user);
+      if (data.user?.id) {
+        await loadOwnerProfile(data.user.id);
+      }
+    },
+    [loadOwnerProfile],
+  );
 
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
     await supabase.auth.signOut();
+    loadedUserIdRef.current = null;
     setSession(null);
     setUser(null);
     setProfile(null);
+    setProfileLoading(false);
     setIsRecoveryMode(false);
   }, []);
 
@@ -170,6 +212,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         configured,
         loading,
+        profileLoading,
         session,
         user,
         profile,

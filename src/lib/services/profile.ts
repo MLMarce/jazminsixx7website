@@ -6,17 +6,23 @@ import {
 } from "@/lib/cloudinary/upload";
 import type { Profile } from "@/types/database";
 
-export async function getOwnerProfile(): Promise<Profile | null> {
+export async function getOwnerProfile(userId?: string): Promise<Profile | null> {
   const supabase = requireSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  let resolvedUserId = userId;
+
+  if (!resolvedUserId) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    resolvedUserId = user?.id;
+  }
+
+  if (!resolvedUserId) return null;
 
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
-    .eq("user_id", user.id)
+    .eq("user_id", resolvedUserId)
     .maybeSingle<Profile>();
 
   if (error) throw new Error(error.message);

@@ -57,9 +57,7 @@ export function AdminShell({
     <div className="flex h-full flex-col justify-between">
       <div>
         <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/10 text-cyan-300">
-            <Sparkles className="h-4 w-4" />
-          </div>
+
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-white">
               {profile?.name || "Panel Admin"}
@@ -79,11 +77,10 @@ export function AdminShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${
-                  active
-                    ? "border border-cyan-400/35 bg-cyan-500/15 text-cyan-200 shadow-sm"
-                    : "border border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white"
-                }`}
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all ${active
+                  ? "border border-cyan-400/35 bg-cyan-500/15 text-cyan-200 shadow-sm"
+                  : "border border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                  }`}
               >
                 <Icon
                   className={`h-4 w-4 ${active ? "text-cyan-300" : "text-slate-400"}`}

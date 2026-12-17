@@ -1,9 +1,17 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Loader2, LogOut, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Loader2,
+  LogOut,
+  ShieldAlert,
+} from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { copyTextToClipboard } from "@/lib/utils/format";
 import { AdminShell } from "./AdminShell";
 
 interface AdminGuardProps {
@@ -20,7 +28,9 @@ export function AdminGuard({
   children,
 }: AdminGuardProps) {
   const router = useRouter();
-  const { configured, loading, session, user, isOwner, signOut } = useAuth();
+  const { configured, loading, profileLoading, session, user, isOwner, signOut } =
+    useAuth();
+  const [copiedSql, setCopiedSql] = useState(false);
 
   useEffect(() => {
     if (!configured || loading) return;
@@ -53,7 +63,7 @@ export function AdminGuard({
     );
   }
 
-  if (loading || !session) {
+  if (loading || profileLoading || !session) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#04070d] text-slate-300">
         <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
@@ -80,9 +90,39 @@ export function AdminGuard({
             .
           </p>
           {user?.id && (
-            <div className="mt-4 rounded-xl border border-white/10 bg-black/50 p-3 text-left font-mono text-xs text-slate-300">
-              <p className="text-slate-400">Tu User UID:</p>
-              <p className="mt-1 break-all text-cyan-300">{user.id}</p>
+            <div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-black/50 p-3.5 text-left font-mono text-xs text-slate-300">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-400">SQL para vincular en Supabase:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void copyTextToClipboard(
+                      `UPDATE public.profiles SET user_id = '${user.id}';`,
+                    ).then((ok) => {
+                      if (ok) {
+                        setCopiedSql(true);
+                        setTimeout(() => setCopiedSql(false), 2000);
+                      }
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-cyan-400/30 bg-cyan-500/10 px-2 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/20"
+                >
+                  {copiedSql ? (
+                    <>
+                      <Check className="h-3 w-3" />
+                      <span>Copiado</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      <span>Copiar SQL</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="break-all text-cyan-300">
+                UPDATE public.profiles SET user_id = &apos;{user.id}&apos;;
+              </p>
             </div>
           )}
           <button

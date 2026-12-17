@@ -1,18 +1,116 @@
-import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { requireOwnerAuth } from "../_shared/auth.ts";
 import {
-  ALLOWED_FORMATS_STRING,
-  ALLOWED_MIME_TYPES,
-  MAX_IMAGE_SIZE_BYTES,
-  getCloudinaryConfig,
-  isAllowedFolder,
-  signCloudinaryParams,
-} from "../_shared/cloudinary.ts";
+  createClient,
+  type SupabaseClient,
+  type User,
+} from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
+const corsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const ALLOWED_FOLDERS = [
+  "model-profile",
+  "gallery",
+  "services",
+  "payment-qr",
+] as const;
+
+const ALLOWED_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+] as const;
+
+const ALLOWED_FORMATS_STRING = "jpg,jpeg,png,webp,avif";
+const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 interface UploadRequestBody {
   folder?: string;
   mimeType?: string;
   fileSize?: number;
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "application/json",
+    },
+  });
+}
+
+async function requireOwnerAuth(
+  req: Request,
+): Promise<
+  | { ok: true; user: User; profileId: string; supabaseAdmin: SupabaseClient }
+  | { ok: false; status: number; error: string }
+> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const supabaseServiceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceRoleKey) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Faltan variables de entorno internas de Supabase.",
+    };
+  }
+
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return { ok: false, status: 401, error: "Token de autenticación requerido." };
+  }
+
+  const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const {
+    data: { user },
+    error: userError,
+  } = await supabaseUser.auth.getUser();
+
+  if (userError || !user) {
+    return { ok: false, status: 401, error: "Sesión inválida o expirada." };
+  }
+
+  const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey);
+
+  const { data: profile, error: profileError } = await supabaseAdmin
+    .from("profiles")
+    .select("id, user_id")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (profileError || !profile) {
+    return {
+      ok: false,
+      status: 403,
+      error: "No tenés permisos de propietario sobre este perfil.",
+    };
+  }
+
+  return { ok: true, user, profileId: profile.id, supabaseAdmin };
+}
+
+async function signCloudinaryParams(
+  params: Record<string, string | number | boolean>,
+  apiSecret: string,
+): Promise<string> {
+  const sortedKeys = Object.keys(params).sort();
+  const paramString = sortedKeys.map((key) => `${key}=${params[key]}`).join("&");
+  const toSign = `${paramString}${apiSecret}`;
+
+  const data = new TextEncoder().encode(toSign);
+  const hashBuffer = await crypto.subtle.digest("SHA-1", data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(async (req: Request) => {
@@ -29,8 +127,11 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: auth.error }, auth.status);
   }
 
-  const cloudinary = getCloudinaryConfig();
-  if (!cloudinary) {
+  const cloudName = Deno.env.get("CLOUDINARY_CLOUD_NAME")?.trim();
+  const apiKey = Deno.env.get("CLOUDINARY_API_KEY")?.trim();
+  const apiSecret = Deno.env.get("CLOUDINARY_API_SECRET")?.trim();
+
+  if (!cloudName || !apiKey || !apiSecret) {
     return jsonResponse(
       { error: "Credenciales de Cloudinary no configuradas en Supabase Secrets." },
       500,
@@ -45,11 +146,8 @@ Deno.serve(async (req: Request) => {
   }
 
   const folder = body.folder?.trim() ?? "";
-  if (!isAllowedFolder(folder)) {
-    return jsonResponse(
-      { error: "Carpeta de destino no autorizada." },
-      400,
-    );
+  if (!(ALLOWED_FOLDERS as readonly string[]).includes(folder)) {
+    return jsonResponse({ error: "Carpeta de destino no autorizada." }, 400);
   }
 
   const mimeType = body.mimeType?.trim().toLowerCase() ?? "";
@@ -75,15 +173,15 @@ Deno.serve(async (req: Request) => {
     timestamp,
   };
 
-  const signature = await signCloudinaryParams(paramsToSign, cloudinary.apiSecret);
+  const signature = await signCloudinaryParams(paramsToSign, apiSecret);
 
   return jsonResponse({
-    cloudName: cloudinary.cloudName,
-    apiKey: cloudinary.apiKey,
+    cloudName,
+    apiKey,
     timestamp,
     signature,
     folder,
     allowedFormats: ALLOWED_FORMATS_STRING,
-    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudinary.cloudName}/image/upload`,
+    uploadUrl: `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
   });
 });
