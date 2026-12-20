@@ -1,9 +1,6 @@
 [build]
   command = "npm run build"
+  publish = ".next"
 
-[build.environment]
-  NODE_VERSION = "22"
-
-# Las API Routes de Next.js (/api/*) se despliegan automáticamente como
-# Netlify Functions mediante el @netlify/plugin-nextjs.
-# No se necesita publish = "out" porque ya no usamos output: "export".
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
