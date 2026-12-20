@@ -69,41 +69,46 @@ export function VisitorProvider({
     let cancelled = false;
 
     const register = async () => {
-      try {
-        const res = await fetch("/api/visitor", { method: "POST" });
-        const json = await res.json();
+      const endpoints = ["/api/visitor", "/.netlify/functions/visitor"];
+      let lastError: string | null = null;
 
-        if (!cancelled && json.ok) {
-          const detected: VisitorCurrency = json.currency === "ARS" ? "ARS" : "USD";
-          // Si el usuario ya había elegido una moneda manualmente, no la sobrescribimos.
-          const saved = loadSavedCurrency();
-          const finalCurrency = saved ?? detected;
+      for (const endpoint of endpoints) {
+        if (cancelled) break;
+        try {
+          const res = await fetch(endpoint, { method: "POST" });
+          const json = await res.json();
 
-          setState((prev) => ({
-            ...prev,
-            countryCode: json.countryCode ?? null,
-            countryName: json.countryName ?? null,
-            currency: finalCurrency,
-            isArgentina: finalCurrency === "ARS",
-            registered: true,
-            registering: false,
-            error: null,
-          }));
-        } else if (!cancelled) {
-          setState((prev) => ({
-            ...prev,
-            registering: false,
-            error: json.error ?? "Error desconocido",
-          }));
+          if (json.ok) {
+            const detected: VisitorCurrency = json.currency === "ARS" ? "ARS" : "USD";
+            // Si el usuario ya había elegido una moneda manualmente, no la sobrescribimos.
+            const saved = loadSavedCurrency();
+            const finalCurrency = saved ?? detected;
+
+            setState((prev) => ({
+              ...prev,
+              countryCode: json.countryCode ?? null,
+              countryName: json.countryName ?? null,
+              currency: finalCurrency,
+              isArgentina: finalCurrency === "ARS",
+              registered: true,
+              registering: false,
+              error: null,
+            }));
+            return;
+          } else {
+            lastError = json.error ?? "Error desconocido";
+          }
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : String(err);
         }
-      } catch (err) {
-        if (!cancelled) {
-          setState((prev) => ({
-            ...prev,
-            registering: false,
-            error: err instanceof Error ? err.message : String(err),
-          }));
-        }
+      }
+
+      if (!cancelled) {
+        setState((prev) => ({
+          ...prev,
+          registering: false,
+          error: lastError ?? "No se pudo registrar la visita",
+        }));
       }
     };
 
