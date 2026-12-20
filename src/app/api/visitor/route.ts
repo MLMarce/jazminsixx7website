@@ -28,9 +28,14 @@ function detectCountryFromHeaders(headers: Headers): { code: string; name: strin
 async function detectCountryByIP(ip: string | null): Promise<{ code: string; name: string }> {
   if (!ip) return { code: "XX", name: "Desconocido" };
   try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+
     const res = await fetch(`https://ipapi.co/${ip}/json/`, {
-      next: { revalidate: 3600 },
+      signal: controller.signal,
     });
+    clearTimeout(timeout);
+
     if (res.ok) {
       const json = await res.json();
       if (json.country_code) {
