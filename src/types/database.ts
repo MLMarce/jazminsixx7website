@@ -168,6 +168,34 @@ export interface PublicLandingData {
   siteSettings: SiteSettings | null;
 }
 
+export interface VisitorStat {
+  id: string;
+  profile_id: string | null;
+  visited_at: string;
+  country_code: string;
+  country_name: string;
+  currency: string;
+  ip_address: string | null;
+  user_agent: string | null;
+  path: string;
+  session_id: string | null;
+  created_at: string;
+}
+
+export interface VisitorCountryBreakdown {
+  countryCode: string;
+  countryName: string;
+  visits: number;
+}
+
+export interface VisitorStatsSummary {
+  visitsToday: number;
+  visitsMonth: number;
+  visitsYear: number;
+  visitsTotal: number;
+  visitsByCountry: VisitorCountryBreakdown[];
+}
+
 export interface DashboardStats {
   activeServicesCount: number;
   totalServicesCount: number;
@@ -178,4 +206,9 @@ export interface DashboardStats {
   activeSocialLinksCount: number;
   activePaymentMethodsCount: number;
   pendingCleanupsCount: number;
+  visitsToday: number;
+  visitsMonth: number;
+  visitsYear: number;
+  visitsTotal: number;
+  visitsByCountry: VisitorCountryBreakdown[];
 }

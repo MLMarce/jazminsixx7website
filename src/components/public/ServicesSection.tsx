@@ -3,11 +3,9 @@
 import React, { useMemo, useState } from "react";
 import { Check, Clock, Flame, MessageSquare, Sparkles } from "lucide-react";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary/urls";
-import {
-  formatDualPrices,
-  preparePublicServices,
-} from "@/lib/utils/format";
+import { formatPrice, preparePublicServices } from "@/lib/utils/format";
 import { getPrimaryButtonStyle } from "./HeroSection";
+import { useVisitor } from "@/contexts/VisitorContext";
 import type {
   ButtonStyleOption,
   ServiceVariant,
@@ -29,6 +27,13 @@ export function ServicesSection({
     () => preparePublicServices(services),
     [services],
   );
+
+  const { currency: visitorCurrency = "USD" } = useVisitor();
+  const displayCurrency: "ARS" | "USD" =
+    visitorCurrency === "ARS" ? "ARS" : "USD";
+
+  const priceForVariant = (variant: ServiceVariant): number =>
+    displayCurrency === "ARS" ? Number(variant.price_ars) : Number(variant.price_usd);
 
   const [selectedVariantByService, setSelectedVariantByService] = useState<
     Record<string, string>
@@ -117,9 +122,9 @@ export function ServicesSection({
                       <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-300">
                         Desde{" "}
                         <strong className="text-white">
-                          {formatDualPrices(
-                            variants[0].price_usd,
-                            variants[0].price_ars,
+                          {formatPrice(
+                            priceForVariant(variants[0]),
+                            displayCurrency,
                           )}
                         </strong>
                       </span>
@@ -182,7 +187,7 @@ export function ServicesSection({
                                 className="shrink-0 text-sm font-bold"
                                 style={{ color: "var(--brand-primary)" }}
                               >
-                                {formatDualPrices(variant.price_usd, variant.price_ars)}
+                                {formatPrice(priceForVariant(variant), displayCurrency)}
                               </span>
                             </button>
                           );
@@ -199,7 +204,7 @@ export function ServicesSection({
                     >
                       <MessageSquare className="h-4 w-4" />
                       <span>
-                        Consultar ({formatDualPrices(selectedVariant.price_usd, selectedVariant.price_ars)})
+                        Consultar ({formatPrice(priceForVariant(selectedVariant), displayCurrency)})
                       </span>
                     </button>
                   </div>

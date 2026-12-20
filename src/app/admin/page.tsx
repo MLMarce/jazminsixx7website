@@ -7,6 +7,7 @@ import {
   ArrowRight,
   CreditCard,
   ExternalLink,
+  Globe,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   Settings,
   Share2,
+  TrendingUp,
   Trash2,
   User,
 } from "lucide-react";
@@ -78,6 +80,30 @@ export default function AdminDashboardPage() {
       value: stats ? String(stats.activePaymentMethodsCount) : "—",
       icon: CreditCard,
       href: "/admin/payments/",
+    },
+    {
+      label: "Visitas hoy",
+      value: stats ? String(stats.visitsToday) : "—",
+      icon: TrendingUp,
+      href: "/admin/",
+    },
+    {
+      label: "Visitas este mes",
+      value: stats ? String(stats.visitsMonth) : "—",
+      icon: TrendingUp,
+      href: "/admin/",
+    },
+    {
+      label: "Visitas este año",
+      value: stats ? String(stats.visitsYear) : "—",
+      icon: TrendingUp,
+      href: "/admin/",
+    },
+    {
+      label: "Visitas totales",
+      value: stats ? String(stats.visitsTotal) : "—",
+      icon: Globe,
+      href: "/admin/",
     },
   ];
 
@@ -232,6 +258,41 @@ export default function AdminDashboardPage() {
             })}
           </section>
         )}
+
+        {/* Visitas por país */}
+        {stats &&
+          stats.visitsByCountry.length > 0 && (
+            <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+                  Visitas por país
+                </h2>
+                <span className="text-xs font-medium text-cyan-400">
+                  {stats.visitsTotal} total
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                {stats.visitsByCountry.slice(0, 8).map((country) => (
+                  <div
+                    key={country.countryCode}
+                    className="rounded-xl border border-white/10 bg-white/[0.02] p-3"
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-medium text-slate-200">
+                        {country.countryName}
+                      </span>
+                      <span className="text-xs font-bold text-cyan-400">
+                        {country.countryCode}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {country.visits} visita{country.visits !== 1 ? "s" : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
         {/* Limpiezas pendientes de Cloudinary */}
         {pendingDeletions.length > 0 && (

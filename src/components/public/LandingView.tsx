@@ -5,6 +5,7 @@ import { AlertCircle, Lock, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePublicLanding } from "@/hooks/usePublicLanding";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { VisitorProvider } from "@/contexts/VisitorContext";
 import { Navbar } from "./Navbar";
 import { HeroSection } from "./HeroSection";
 import { GallerySection } from "./GallerySection";
@@ -164,8 +165,9 @@ export function LandingView() {
   const buttonStyle = settingsExtra.button_style ?? "glow";
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar
+    <VisitorProvider>
+      <div className="min-h-screen flex flex-col">
+        <Navbar
         profileName={data.profile.name}
         showGallery={showGallery && data.gallery.length > 0}
         showPayments={showPayments && data.paymentMethods.length > 0}
@@ -210,5 +212,6 @@ export function LandingView() {
         selectedService={selectedService}
       />
     </div>
+    </VisitorProvider>
   );
 }

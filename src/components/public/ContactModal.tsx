@@ -10,9 +10,10 @@ import {
 import {
   buildContactLinkWithMessage,
   copyTextToClipboard,
-  formatDualPrices,
+  formatPrice,
 } from "@/lib/utils/format";
 import { useToast } from "@/contexts/ToastContext";
+import { useVisitor } from "@/contexts/VisitorContext";
 import type { ServiceVariant, ServiceWithVariants, SocialLink } from "@/types/database";
 
 interface ContactModalProps {
@@ -34,6 +35,8 @@ export function ContactModal({
   selectedService,
 }: ContactModalProps) {
   const toast = useToast();
+  const { currency } = useVisitor();
+  const visitorCurrency: "ARS" | "USD" = currency === "ARS" ? "ARS" : "USD";
   const [copied, setCopied] = React.useState(false);
 
   const message = selectedService
@@ -41,9 +44,11 @@ export function ContactModal({
         selectedService.variant.duration
           ? `${selectedService.variant.duration}, `
           : ""
-      }${formatDualPrices(
-        selectedService.variant.price_usd,
-        selectedService.variant.price_ars,
+      }${formatPrice(
+        visitorCurrency === "ARS"
+          ? selectedService.variant.price_ars
+          : selectedService.variant.price_usd,
+        visitorCurrency,
       )}).`
     : `Hola ${profileName}! Quiero realizar una consulta sobre tus servicios disponibles.`;
 

@@ -1,10 +1,12 @@
 import { requireSupabaseClient } from "@/lib/supabase/client";
 import { deleteCloudinaryResource } from "@/lib/cloudinary/upload";
+import { getVisitStats } from "@/lib/services/visits";
 import type {
   CloudinaryPendingDeletion,
   DashboardStats,
   SiteSettings,
   SiteSettingsExtra,
+  VisitorStatsSummary,
 } from "@/types/database";
 
 export async function getOwnerSiteSettings(
@@ -96,6 +98,8 @@ export async function getDashboardStats(
   const social = socialRes.data ?? [];
   const payments = paymentsRes.data ?? [];
 
+  const visitStats: VisitorStatsSummary = await getVisitStats();
+
   return {
     activeServicesCount: services.filter((s) => s.is_active).length,
     totalServicesCount: services.length,
@@ -106,6 +110,7 @@ export async function getDashboardStats(
     activeSocialLinksCount: social.filter((s) => s.is_active).length,
     activePaymentMethodsCount: payments.filter((p) => p.is_active).length,
     pendingCleanupsCount: (pendingRes.data ?? []).length,
+    ...visitStats,
   };
 }
 
