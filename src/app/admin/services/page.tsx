@@ -26,7 +26,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useServices } from "@/hooks/useAdminModules";
 import { useToast } from "@/contexts/ToastContext";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary/urls";
-import { formatPrice } from "@/lib/utils/format";
+import { formatDualPrices } from "@/lib/utils/format";
 import {
   createService,
   createServiceVariant,
@@ -75,7 +75,8 @@ export default function AdminServicesPage() {
   );
   const [vName, setVName] = useState("");
   const [vDuration, setVDuration] = useState("");
-  const [vPrice, setVPrice] = useState("15");
+  const [vPriceUsd, setVPriceUsd] = useState("15");
+  const [vPriceArs, setVPriceArs] = useState("15000");
   const [vCurrency, setVCurrency] = useState("USD");
   const [vActive, setVActive] = useState(true);
   const [vOrder, setVOrder] = useState(0);
@@ -269,7 +270,8 @@ export default function AdminServicesPage() {
     setEditingVariant(null);
     setVName("");
     setVDuration("");
-    setVPrice("15");
+    setVPriceUsd("15");
+    setVPriceArs("15000");
     setVCurrency("USD");
     setVActive(true);
     setVOrder((srv.service_variants?.length ?? 0) + 1);
@@ -281,7 +283,8 @@ export default function AdminServicesPage() {
     setEditingVariant(variant);
     setVName(variant.name);
     setVDuration(variant.duration ?? "");
-    setVPrice(String(variant.price));
+    setVPriceUsd(String(variant.price_usd));
+    setVPriceArs(String(variant.price_ars));
     setVCurrency(variant.currency);
     setVActive(variant.is_active);
     setVOrder(variant.sort_order);
@@ -292,13 +295,19 @@ export default function AdminServicesPage() {
     e.preventDefault();
     if (!variantParentService) return;
 
-    const numericPrice = Number(vPrice);
+    const numericPriceUsd = Number(vPriceUsd);
+    const numericPriceArs = Number(vPriceArs);
     if (!vName.trim()) {
       toast.error("El nombre de la variante es obligatorio.");
       return;
     }
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-      toast.error("Ingresá un precio válido mayor o igual a 0.");
+    if (
+      !Number.isFinite(numericPriceUsd) ||
+      numericPriceUsd < 0 ||
+      !Number.isFinite(numericPriceArs) ||
+      numericPriceArs < 0
+    ) {
+      toast.error("Ingresá precios válidos mayores o iguales a 0.");
       return;
     }
     const cleanCurrency = vCurrency.trim().toUpperCase();
@@ -313,7 +322,8 @@ export default function AdminServicesPage() {
         await updateServiceVariant(editingVariant.id, {
           name: vName,
           duration: vDuration || null,
-          price: numericPrice,
+          price_usd: numericPriceUsd,
+          price_ars: numericPriceArs,
           currency: cleanCurrency,
           is_active: vActive,
           sort_order: Number(vOrder) || 0,
@@ -323,7 +333,8 @@ export default function AdminServicesPage() {
         await createServiceVariant(variantParentService.id, {
           name: vName,
           duration: vDuration || null,
-          price: numericPrice,
+          price_usd: numericPriceUsd,
+          price_ars: numericPriceArs,
           currency: cleanCurrency,
           is_active: vActive,
           sort_order: Number(vOrder) || 0,
@@ -589,7 +600,7 @@ export default function AdminServicesPage() {
                                 </span>
                               )}
                               <span className="text-sm font-bold text-cyan-300">
-                                {formatPrice(variant.price, variant.currency)}
+                                {formatDualPrices(variant.price_usd, variant.price_ars)}
                               </span>
                               <Badge
                                 variant={variant.is_active ? "emerald" : "slate"}
@@ -814,39 +825,57 @@ export default function AdminServicesPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Precio *
+                Precio (USD) *
               </label>
               <input
                 type="number"
                 step="0.01"
                 min="0"
                 required
-                value={vPrice}
-                onChange={(e) => setVPrice(e.target.value)}
+                value={vPriceUsd}
+                onChange={(e) => setVPriceUsd(e.target.value)}
                 className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
               />
             </div>
 
             <div>
               <label className="mb-1.5 block text-xs font-medium text-slate-300">
-                Moneda *
+                Precio (ARS) *
               </label>
               <input
-                type="text"
-                list="currency-options"
+                type="number"
+                step="0.01"
+                min="0"
                 required
-                maxLength={6}
-                value={vCurrency}
-                onChange={(e) => setVCurrency(e.target.value.toUpperCase())}
-                placeholder="USD"
-                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-sm uppercase text-white focus:border-cyan-400 focus:outline-none"
+                value={vPriceArs}
+                onChange={(e) => setVPriceArs(e.target.value)}
+                className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
               />
-              <datalist id="currency-options">
-                {COMMON_CURRENCIES.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
             </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-300">
+              Moneda de referencia *
+            </label>
+            <input
+              type="text"
+              list="currency-options"
+              required
+              maxLength={6}
+              value={vCurrency}
+              onChange={(e) => setVCurrency(e.target.value.toUpperCase())}
+              placeholder="USD"
+              className="w-full rounded-xl border border-white/10 bg-black/50 px-4 py-2.5 text-sm uppercase text-white focus:border-cyan-400 focus:outline-none"
+            />
+            <datalist id="currency-options">
+              {COMMON_CURRENCIES.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            <p className="mt-1 text-xs text-slate-400">
+              Se usa para el "Desde" del catálogo y el mensaje de consulta.
+            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

@@ -13,6 +13,14 @@ export function formatPrice(price: number, currency: string): string {
   return `${formattedNumber} ${upper}`;
 }
 
+/**
+ * Formatea ambos precios de una variante (ARS y USD) en una sola cadena.
+ * Útil para mostrar el precio dual en tarjetas, selectores y mensajes.
+ */
+export function formatDualPrices(priceUsd: number, priceArs: number): string {
+  return `${formatPrice(priceArs, "ARS")} / ${formatPrice(priceUsd, "USD")}`;
+}
+
 export function isValidHttpUrl(value: string): boolean {
   try {
     const parsed = new URL(value.trim());
@@ -43,13 +51,13 @@ export function preparePublicServices(
       const activeVariants: ServiceVariant[] = (service.service_variants ?? [])
         .filter((variant) => variant.is_active)
         .sort((a, b) => {
-          const priceDiff = Number(a.price) - Number(b.price);
+          const priceDiff = Number(a.price_ars) - Number(b.price_ars);
           if (priceDiff !== 0) return priceDiff;
           return a.sort_order - b.sort_order;
         });
 
       const minPrice =
-        activeVariants.length > 0 ? Number(activeVariants[0].price) : Infinity;
+        activeVariants.length > 0 ? Number(activeVariants[0].price_ars) : Infinity;
 
       return {
         ...service,

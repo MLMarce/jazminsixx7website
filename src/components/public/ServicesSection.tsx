@@ -3,7 +3,10 @@
 import React, { useMemo, useState } from "react";
 import { Check, Clock, Flame, MessageSquare, Sparkles } from "lucide-react";
 import { getOptimizedCloudinaryUrl } from "@/lib/cloudinary/urls";
-import { formatPrice, preparePublicServices } from "@/lib/utils/format";
+import {
+  formatDualPrices,
+  preparePublicServices,
+} from "@/lib/utils/format";
 import { getPrimaryButtonStyle } from "./HeroSection";
 import type {
   ButtonStyleOption,
@@ -114,9 +117,9 @@ export function ServicesSection({
                       <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-slate-300">
                         Desde{" "}
                         <strong className="text-white">
-                          {formatPrice(
-                            variants[0].price,
-                            variants[0].currency,
+                          {formatDualPrices(
+                            variants[0].price_usd,
+                            variants[0].price_ars,
                           )}
                         </strong>
                       </span>
@@ -179,7 +182,7 @@ export function ServicesSection({
                                 className="shrink-0 text-sm font-bold"
                                 style={{ color: "var(--brand-primary)" }}
                               >
-                                {formatPrice(variant.price, variant.currency)}
+                                {formatDualPrices(variant.price_usd, variant.price_ars)}
                               </span>
                             </button>
                           );
@@ -196,7 +199,7 @@ export function ServicesSection({
                     >
                       <MessageSquare className="h-4 w-4" />
                       <span>
-                        Consultar ({formatPrice(selectedVariant.price, selectedVariant.currency)})
+                        Consultar ({formatDualPrices(selectedVariant.price_usd, selectedVariant.price_ars)})
                       </span>
                     </button>
                   </div>

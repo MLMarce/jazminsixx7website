@@ -33,8 +33,9 @@ export interface ServiceVariant {
   service_id: string;
   name: string;
   duration: string | null;
-  price: number;
-  currency: CurrencyCode;
+  price_usd: number; // precio en dólares estadounidenses
+  price_ars: number; // precio en pesos argentinos
+  currency: CurrencyCode; // moneda de referencia para la vista "Desde" / mensajes
   is_active: boolean;
   sort_order: number;
   created_at: string;

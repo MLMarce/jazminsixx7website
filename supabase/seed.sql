@@ -72,22 +72,25 @@ BEGIN
         4
       );
 
-    -- Variantes de servicios
-    INSERT INTO public.service_variants (service_id, name, duration, price, currency, is_active, sort_order)
+    -- Variantes de servicios (precio dual: USD y ARS de referencia).
+    -- price_ars es un valor de ejemplo; ajustalo al tipo de cambio real que uses.
+    INSERT INTO public.service_variants (
+      service_id, name, duration, price_usd, price_ars, price, currency, is_active, sort_order
+    )
     VALUES
-      (v_srv_videos, 'Clip Express', '3 minutos', 15.00, 'USD', true, 1),
-      (v_srv_videos, 'Edición Estándar', '5 minutos', 25.00, 'USD', true, 2),
-      (v_srv_videos, 'Producción Extendida', '10 minutos', 40.00, 'USD', true, 3),
+      (v_srv_videos, 'Clip Express', '3 minutos', 15.00, 15.00, 15.00, 'USD', true, 1),
+      (v_srv_videos, 'Edición Estándar', '5 minutos', 25.00, 25.00, 25.00, 'USD', true, 2),
+      (v_srv_videos, 'Producción Extendida', '10 minutos', 40.00, 40.00, 40.00, 'USD', true, 3),
 
-      (v_srv_calls, 'Sesión Corta', '10 minutos', 20.00, 'USD', true, 1),
-      (v_srv_calls, 'Sesión Completa', '20 minutos', 35.00, 'USD', true, 2),
-      (v_srv_calls, 'Sesión Premium', '30 minutos', 50.00, 'USD', true, 3),
+      (v_srv_calls, 'Sesión Corta', '10 minutos', 20.00, 20.00, 20.00, 'USD', true, 1),
+      (v_srv_calls, 'Sesión Completa', '20 minutos', 35.00, 35.00, 35.00, 'USD', true, 2),
+      (v_srv_calls, 'Sesión Premium', '30 minutos', 50.00, 50.00, 50.00, 'USD', true, 3),
 
-      (v_srv_packs, 'Mini Set (15 fotos)', NULL, 10.00, 'USD', true, 1),
-      (v_srv_packs, 'Set Completo (35 fotos)', NULL, 22.00, 'USD', true, 2),
+      (v_srv_packs, 'Mini Set (15 fotos)', NULL, 10.00, 10.00, 10.00, 'USD', true, 1),
+      (v_srv_packs, 'Set Completo (35 fotos)', NULL, 22.00, 22.00, 22.00, 'USD', true, 2),
 
-      (v_srv_vip, 'Pase 30 días', '1 mes', 18.00, 'USD', true, 1),
-      (v_srv_vip, 'Pase Trimestral', '3 meses', 45.00, 'USD', true, 2);
+      (v_srv_vip, 'Pase 30 días', '1 mes', 18.00, 18.00, 18.00, 'USD', true, 1),
+      (v_srv_vip, 'Pase Trimestral', '3 meses', 45.00, 45.00, 45.00, 'USD', true, 2);
 
     -- Redes sociales de ejemplo
     INSERT INTO public.social_links (profile_id, platform, label, url, is_active, sort_order)

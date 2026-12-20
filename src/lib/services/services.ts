@@ -27,7 +27,8 @@ export async function listOwnerServices(
   return ((data ?? []) as ServiceWithVariants[]).map((s) => ({
     ...s,
     service_variants: [...(s.service_variants ?? [])].sort(
-      (a, b) => a.sort_order - b.sort_order || Number(a.price) - Number(b.price),
+      (a, b) =>
+        a.sort_order - b.sort_order || Number(a.price_usd) - Number(b.price_usd),
     ),
   }));
 }
@@ -155,7 +156,8 @@ export async function createServiceVariant(
   payload: {
     name: string;
     duration: string | null;
-    price: number;
+    price_usd: number;
+    price_ars: number;
     currency: string;
     is_active: boolean;
     sort_order: number;
@@ -168,7 +170,8 @@ export async function createServiceVariant(
       service_id: serviceId,
       name: payload.name.trim(),
       duration: payload.duration?.trim() || null,
-      price: payload.price,
+      price_usd: Number(payload.price_usd) || 0,
+      price_ars: Number(payload.price_ars) || 0,
       currency: payload.currency.trim().toUpperCase(),
       is_active: payload.is_active,
       sort_order: payload.sort_order,
@@ -185,7 +188,8 @@ export async function updateServiceVariant(
   payload: Partial<{
     name: string;
     duration: string | null;
-    price: number;
+    price_usd: number;
+    price_ars: number;
     currency: string;
     is_active: boolean;
     sort_order: number;
@@ -196,7 +200,10 @@ export async function updateServiceVariant(
   if (payload.name !== undefined) updateBody.name = payload.name.trim();
   if (payload.duration !== undefined)
     updateBody.duration = payload.duration?.trim() || null;
-  if (payload.price !== undefined) updateBody.price = payload.price;
+  if (payload.price_usd !== undefined)
+    updateBody.price_usd = Number(payload.price_usd) || 0;
+  if (payload.price_ars !== undefined)
+    updateBody.price_ars = Number(payload.price_ars) || 0;
   if (payload.currency !== undefined)
     updateBody.currency = payload.currency.trim().toUpperCase();
   if (payload.is_active !== undefined) updateBody.is_active = payload.is_active;

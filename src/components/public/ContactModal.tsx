@@ -10,7 +10,7 @@ import {
 import {
   buildContactLinkWithMessage,
   copyTextToClipboard,
-  formatPrice,
+  formatDualPrices,
 } from "@/lib/utils/format";
 import { useToast } from "@/contexts/ToastContext";
 import type { ServiceVariant, ServiceWithVariants, SocialLink } from "@/types/database";
@@ -41,9 +41,9 @@ export function ContactModal({
         selectedService.variant.duration
           ? `${selectedService.variant.duration}, `
           : ""
-      }${formatPrice(
-        selectedService.variant.price,
-        selectedService.variant.currency,
+      }${formatDualPrices(
+        selectedService.variant.price_usd,
+        selectedService.variant.price_ars,
       )}).`
     : `Hola ${profileName}! Quiero realizar una consulta sobre tus servicios disponibles.`;
 
