@@ -13,13 +13,28 @@ export type VisitorCurrency = "ARS" | "USD";
 export interface VisitorContextType {
   countryCode: string | null;
   countryName: string | null;
-  currency: VisitorCurrency | null;
+  currency: VisitorCurrency;
   isArgentina: boolean;
   registered: boolean;
   registering: boolean;
+  error: string | null;
+  setCurrency: (currency: VisitorCurrency) => void;
 }
 
 const VisitorContext = createContext<VisitorContextType | null>(null);
+
+const CURRENCY_STORAGE_KEY = "jazmin_currency";
+
+function loadSavedCurrency(): VisitorCurrency | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (raw === "ARS" || raw === "USD") return raw;
+  } catch {
+    // ignore
+  }
+  return null;
+}
 
 export function VisitorProvider({
   children,
@@ -29,11 +44,26 @@ export function VisitorProvider({
   const [state, setState] = useState<VisitorContextType>({
     countryCode: null,
     countryName: null,
-    currency: null,
-    isArgentina: false,
+    currency: loadSavedCurrency() ?? "USD",
+    isArgentina: loadSavedCurrency() === "ARS",
     registered: false,
     registering: true,
+    error: null,
+    setCurrency: () => {},
   });
+
+  const setCurrency = (currency: VisitorCurrency) => {
+    try {
+      localStorage.setItem(CURRENCY_STORAGE_KEY, currency);
+    } catch {
+      // ignore
+    }
+    setState((prev) => ({
+      ...prev,
+      currency,
+      isArgentina: currency === "ARS",
+    }));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -44,29 +74,34 @@ export function VisitorProvider({
         const json = await res.json();
 
         if (!cancelled && json.ok) {
-          const currency: VisitorCurrency =
-            json.currency === "ARS" ? "ARS" : "USD";
-          setState({
+          const detected: VisitorCurrency = json.currency === "ARS" ? "ARS" : "USD";
+          // Si el usuario ya había elegido una moneda manualmente, no la sobrescribimos.
+          const saved = loadSavedCurrency();
+          const finalCurrency = saved ?? detected;
+
+          setState((prev) => ({
+            ...prev,
             countryCode: json.countryCode ?? null,
             countryName: json.countryName ?? null,
-            currency,
-            isArgentina: json.countryCode === "AR",
+            currency: finalCurrency,
+            isArgentina: finalCurrency === "ARS",
             registered: true,
             registering: false,
-          });
+            error: null,
+          }));
         } else if (!cancelled) {
           setState((prev) => ({
             ...prev,
             registering: false,
-            currency: "USD",
+            error: json.error ?? "Error desconocido",
           }));
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setState((prev) => ({
             ...prev,
             registering: false,
-            currency: "USD",
+            error: err instanceof Error ? err.message : String(err),
           }));
         }
       }
@@ -80,7 +115,9 @@ export function VisitorProvider({
   }, []);
 
   return (
-    <VisitorContext.Provider value={state}>{children}</VisitorContext.Provider>
+    <VisitorContext.Provider value={{ ...state, setCurrency }}>
+      {children}
+    </VisitorContext.Provider>
   );
 }
 

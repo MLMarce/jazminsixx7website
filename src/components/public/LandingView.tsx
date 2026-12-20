@@ -13,6 +13,7 @@ import { ServicesSection } from "./ServicesSection";
 import { PaymentMethodsSection } from "./PaymentMethodsSection";
 import { FooterSection } from "./FooterSection";
 import { ContactModal } from "./ContactModal";
+import { CurrencyPicker } from "./CurrencyPicker";
 import type { ServiceVariant, ServiceWithVariants } from "@/types/database";
 
 export function LandingView() {
@@ -173,6 +174,12 @@ export function LandingView() {
         showPayments={showPayments && data.paymentMethods.length > 0}
         onContactClick={handleOpenGeneralContact}
       />
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="flex justify-end mt-2 mb-4">
+          <CurrencyPicker />
+        </div>
+      </div>
 
       <main className="flex-1">
         <HeroSection
