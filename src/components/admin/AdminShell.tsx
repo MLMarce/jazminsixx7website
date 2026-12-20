@@ -13,7 +13,6 @@ import {
   Package,
   Settings,
   Share2,
-  Sparkles,
   User,
   X,
 } from "lucide-react";

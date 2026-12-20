@@ -874,7 +874,7 @@ export default function AdminServicesPage() {
               ))}
             </datalist>
             <p className="mt-1 text-xs text-slate-400">
-              Se usa para el "Desde" del catálogo y el mensaje de consulta.
+              Se usa para el &quot;Desde&quot; del catálogo y el mensaje de consulta.
             </p>
           </div>
 
