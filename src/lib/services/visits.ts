@@ -17,6 +17,7 @@ export interface RegisterVisitPayload {
 /**
  * Registra una visita de la landing pública.
  * El profile_id se resuelve automáticamente al perfil activo (sitio de una sola modelo).
+ * Si no hay perfil activo, se registra con profile_id nulo (la columna es nullable).
  */
 export async function registerVisit(
   payload: RegisterVisitPayload,
@@ -24,17 +25,23 @@ export async function registerVisit(
   const supabase = requireSupabaseClient();
 
   // Sitio de una sola modelo: tomamos el primer perfil activo para asociar la visita.
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("is_active", true)
-    .limit(1)
-    .maybeSingle();
+  let profileId: string | null = null;
+  try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle();
+    profileId = profile?.id ?? null;
+  } catch {
+    // Si no se puede leer el perfil, seguimos con profile_id nulo.
+  }
 
   const { data, error } = await supabase
     .from("visitor_stats")
     .insert({
-      profile_id: profile?.id ?? null,
+      profile_id: profileId,
       country_code: payload.countryCode,
       country_name: payload.countryName,
       currency: payload.currency,
@@ -47,6 +54,7 @@ export async function registerVisit(
     .single<VisitorStat>();
 
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("No se pudo registrar la visita.");
   return data;
 }
 
