@@ -279,7 +279,7 @@ export default function AdminDashboardPage() {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium text-slate-200">
-                        {country.countryName}
+                        {country.countryName === "Argentina" ? country.countryName : ""}
                       </span>
                       <span className="text-xs font-bold text-cyan-400">
                         {country.countryCode}
