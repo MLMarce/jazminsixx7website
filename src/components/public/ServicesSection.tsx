@@ -84,9 +84,8 @@ export function ServicesSection({
               return (
                 <article
                   key={service.id}
-                  className={`group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 ${
-                    service.is_popular ? "glass-card-popular" : "glass-card"
-                  }`}
+                  className={`group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 ${service.is_popular ? "glass-card-popular" : "glass-card"
+                    }`}
                 >
                   {/* Top popular ribbon */}
                   {service.is_popular && (
@@ -154,19 +153,17 @@ export function ServicesSection({
                                   [service.id]: variant.id,
                                 }))
                               }
-                              className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                                isSelected
-                                  ? "border-cyan-400/60 bg-cyan-500/12 text-white shadow-inner"
-                                  : "border-white/8 bg-white/[0.02] text-slate-300 hover:border-white/20 hover:bg-white/[0.05]"
-                              }`}
+                              className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all ${isSelected
+                                ? "border-cyan-400/60 bg-cyan-500/12 text-white shadow-inner"
+                                : "border-white/8 bg-white/[0.02] text-slate-300 hover:border-white/20 hover:bg-white/[0.05]"
+                                }`}
                             >
                               <div className="flex min-w-0 items-center gap-2.5">
                                 <span
-                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                                    isSelected
-                                      ? "border-cyan-400 bg-cyan-400 text-slate-950"
-                                      : "border-white/25"
-                                  }`}
+                                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${isSelected
+                                    ? "border-cyan-400 bg-cyan-400 text-slate-950"
+                                    : "border-white/25"
+                                    }`}
                                 >
                                   {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
                                 </span>
@@ -196,17 +193,30 @@ export function ServicesSection({
                     </div>
 
                     {/* Consult button */}
-                    <button
-                      type="button"
-                      onClick={() => onConsultService(service, selectedVariant)}
-                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all hover:brightness-110 active:scale-[0.99]"
-                      style={getPrimaryButtonStyle(buttonStyle)}
-                    >
-                      <MessageSquare className="h-4 w-4" />
-                      <span>
-                        Consultar ({formatPrice(priceForVariant(selectedVariant), displayCurrency)})
-                      </span>
-                    </button>
+                    {service.is_popular
+                      ? <button
+                        type="button"
+                        onClick={() => onConsultService(service, selectedVariant)}
+                        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all hover:brightness-110 active:scale-[0.99]"
+                        style={getPrimaryButtonStyle("popular")}
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        <span>
+                          Consultar ({formatPrice(priceForVariant(selectedVariant), displayCurrency)})
+                        </span>
+                      </button>
+                      : <button
+                        type="button"
+                        onClick={() => onConsultService(service, selectedVariant)}
+                        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold transition-all hover:brightness-110 active:scale-[0.99]"
+                        style={getPrimaryButtonStyle(buttonStyle)}
+                      >
+                        <MessageSquare className="h-4 w-4" />
+                        <span>
+                          Consultar ({formatPrice(priceForVariant(selectedVariant), displayCurrency)})
+                        </span>
+                      </button>
+                    }
                   </div>
                 </article>
               );

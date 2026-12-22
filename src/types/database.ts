@@ -11,7 +11,7 @@ export type SocialPlatform =
 
 export type PaymentMethodType = "paypal" | "mercadopago" | "crypto";
 
-export type ButtonStyleOption = "glow" | "solid" | "outline";
+export type ButtonStyleOption = "glow" | "solid" | "outline" | "popular";
 
 export interface Profile {
   id: string;

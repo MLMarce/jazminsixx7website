@@ -36,6 +36,13 @@ export function getPrimaryButtonStyle(styleOption: ButtonStyleOption = "glow"): 
       color: "#020617",
     };
   }
+  if (styleOption === "popular") {
+    return {
+      backgroundColor: "var(--brand-secondary)",
+      borderColor: "var(--brand-secondary)",
+      color: "#020617",
+    };
+  }
   return {
     background: "linear-gradient(135deg, var(--brand-primary), var(--brand-secondary))",
     borderColor: "var(--brand-primary)",
@@ -107,18 +114,16 @@ export function HeroSection({
             {showAvailability && (
               <div className="mt-3 flex justify-center">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-md ${
-                    profile.is_available
-                      ? "border-emerald-400/35 bg-emerald-950/70 text-emerald-300"
-                      : "border-slate-500/35 bg-slate-900/80 text-slate-300"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur-md ${profile.is_available
+                    ? "border-emerald-400/35 bg-emerald-950/70 text-emerald-300"
+                    : "border-slate-500/35 bg-slate-900/80 text-slate-300"
+                    }`}
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${
-                      profile.is_available
-                        ? "bg-emerald-400 animate-pulse"
-                        : "bg-slate-400"
-                    }`}
+                    className={`h-2 w-2 rounded-full ${profile.is_available
+                      ? "bg-emerald-400 animate-pulse"
+                      : "bg-slate-400"
+                      }`}
                   />
                   {profile.availability_text ||
                     (profile.is_available ? "Disponible" : "Agenda limitada")}
