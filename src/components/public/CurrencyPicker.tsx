@@ -5,12 +5,12 @@ import { Banknote, DollarSign, Globe } from "lucide-react";
 import { useVisitor } from "@/contexts/VisitorContext";
 
 export function CurrencyPicker() {
-  const { currency, setCurrency, countryName, registering } = useVisitor();
+  const { currency, setCurrency, countryCode, registering } = useVisitor();
 
   return (
     <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs backdrop-blur-sm">
-      {countryName && !registering && (
-        <span className="text-slate-400">{countryName}</span>
+      {countryCode && !registering && (
+        <span className="text-slate-400 uppercase">{countryCode}</span>
       )}
       {registering && (
         <span className="text-slate-500 animate-pulse">Detectando…</span>

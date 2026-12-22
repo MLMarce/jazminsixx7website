@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { registerVisit } from "@/lib/services/visits";
+import { createClient } from "@supabase/supabase-js";
+
+export const dynamic = "force-dynamic";
 
 function detectCountryFromHeaders(headers: Headers): { code: string; name: string } {
   const code =
@@ -21,10 +23,6 @@ function detectCountryFromHeaders(headers: Headers): { code: string; name: strin
   return { code, name };
 }
 
-/**
- * Fallback: detecta país por IP usando ipapi.co (servicio gratuito sin API key).
- * Se usa solo cuando los headers del hosting no entregan un país válido.
- */
 async function detectCountryByIP(ip: string | null): Promise<{ code: string; name: string }> {
   if (!ip) return { code: "XX", name: "Desconocido" };
   try {
@@ -50,6 +48,17 @@ async function detectCountryByIP(ip: string | null): Promise<{ code: string; nam
 
 export async function POST(req: Request): Promise<Response> {
   try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return NextResponse.json(
+        { ok: false, error: "Supabase no configurado en el servidor" },
+        { status: 500 },
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey);
     const headers = req.headers;
     const { code: headerCode, name: headerName } = detectCountryFromHeaders(headers);
 
@@ -64,7 +73,6 @@ export async function POST(req: Request): Promise<Response> {
     let finalCode = headerCode;
     let finalName = headerName;
 
-    // Si los headers no detectaron país válido (XX), intentar por IP externa.
     if (finalCode === "XX" && ip) {
       const byIP = await detectCountryByIP(ip);
       if (byIP.code !== "XX") {
@@ -75,14 +83,38 @@ export async function POST(req: Request): Promise<Response> {
 
     const currency = finalCode === "AR" ? "ARS" : "USD";
 
-    await registerVisit({
-      countryCode: finalCode,
-      countryName: finalName,
+    // Resolver perfil activo
+    let profileId: string | null = null;
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+      profileId = profile ? profile.id : null;
+    } catch {
+      // seguir con null
+    }
+
+    const { error } = await supabase.from("visitor_stats").insert({
+      profile_id: profileId,
+      country_code: finalCode,
+      country_name: finalName,
       currency,
-      ipAddress: ip,
-      userAgent: userAgent,
+      ip_address: ip,
+      user_agent: userAgent,
       path: "/",
+      session_id: null,
     });
+
+    if (error) {
+      console.error("[visitor] supabase insert error:", error);
+      return NextResponse.json(
+        { ok: false, error: error.message ?? "Error inserting visit" },
+        { status: 500 },
+      );
+    }
 
     return NextResponse.json({
       ok: true,
